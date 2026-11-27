@@ -1,1 +1,0 @@
-{"name":"bouleon","version":"0.1.0","private":true,"scripts":{"demo":"node scripts/generate-demo-data.js","import":"node engine/ingestion.js","generate":"node engine/generate.js","build":"npm run demo && npm run generate","start":"node scripts/serve.js"}}
