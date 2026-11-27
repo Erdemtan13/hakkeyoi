@@ -1,0 +1,27 @@
+name: pulse
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Import (skips if no API configured)
+        run: npm run import
+        env:
+          BOULEON_API_URL: ${{ secrets.BOULEON_API_URL }}
+          BOULEON_API_KEY: ${{ secrets.BOULEON_API_KEY }}
+      - name: Recalculate rankings and snapshots
+        run: npm run generate
+      - name: Commit changes
+        run: |
+          git config user.name "bouleon-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data timeline
+          git diff --cached --quiet || (git commit -m "Update rankings" && git push)
