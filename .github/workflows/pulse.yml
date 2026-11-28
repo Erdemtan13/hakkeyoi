@@ -5,23 +5,76 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  PROGRESS_STEP: 5   # print a progress-bar line every 5% in the Actions log
+
 jobs:
-  update:
+  import:
+    name: 1 · Import results from Sumo-API
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      PROGRESS_STEP: 5   # print a progress-bar line every 5% in the Actions log
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: Import real results from Sumo-API.com
+      - name: Fetch bouts, rikishi details and photos
         run: npm run import --silent
-      - name: Recalculate rankings and snapshots
+      - name: Show what changed in data/
+        run: git status --short data || true
+      - name: Hand data to the next job
+        uses: actions/upload-artifact@v4
+        with:
+          name: data
+          path: data
+          retention-days: 1
+
+  generate:
+    name: 2 · Recalculate rankings and snapshots
+    needs: import
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Load imported data
+        uses: actions/download-artifact@v4
+        with:
+          name: data
+          path: data
+      - name: Compute ratings, rankings and timeline
         run: npm run generate --silent
-      - name: Commit changes
+      - name: Hand results to the next job
+        uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: |
+            data
+            timeline
+          retention-days: 1
+
+  commit:
+    name: 3 · Commit and publish
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Clear old snapshots
+        run: rm -rf timeline
+      - name: Load new data and snapshots
+        uses: actions/download-artifact@v4
+        with:
+          name: results
+          path: .
+      - name: Commit and push changes
         run: |
           git config user.name "hakkeyoi-bot"
           git config user.email "bot@users.noreply.github.com"
           git add data timeline
-          git diff --cached --quiet || (git commit -m "Update rankings" && git push)
+          git diff --cached --quiet && echo "No changes to commit" || (git commit -m "Update rankings" && git push)
