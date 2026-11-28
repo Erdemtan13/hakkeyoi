@@ -4,7 +4,7 @@ An independent leaderboard for professional sumo wrestlers (rikishi). It takes r
 
 > **Unofficial.** hakkeyoi is not affiliated with the Japan Sumo Association. Bout data is provided by [Sumo-API.com](https://www.sumo-api.com/). The rating formula is **provisional** and is not an official ranking (the official ranking is the *banzuke*).
 
-**What you get:** a top-500 leaderboard with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · tournament pages with bout-by-bout results · an archive of historical leaderboards.
+**What you get:** a leaderboard of every wrestler in the imported divisions (roughly 95 rikishi) with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · tournament pages with bout-by-bout results · an archive of historical leaderboards.
 
 Want to run or publish your own copy? Jump to the [beginner setup guide](#set-it-up-yourself-beginner-guide).
 
