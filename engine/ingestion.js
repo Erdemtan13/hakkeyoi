@@ -17,7 +17,7 @@ const startDate=(y,m)=>{const fd=new Date(Date.UTC(y,m-1,1)).getUTCDay();return 
 function bashos(today){const o=[];for(let y=today.getUTCFullYear();o.length<N&&y>2000;y--)for(const m of [11,9,7,5,3,1]){const s=startDate(y,m);if(s<=+today&&o.length<N)o.push({id:`${y}${String(m).padStart(2,'0')}`,y,m,s})}return o}
 async function run(){
  const today=new Date();let ath=rd('data/athletes.json',[]),ms=rd('data/matches.json',[]),ts=rd('data/tournaments.json',[]),sync=rd('data/sync.json',{bashos:{}});
- if(ath.some(a=>a.demo)){console.log('[import] replacing demo data with real data');ath=[];ms=[];ts=[];sync={bashos:{}}}
+ let demoReset=false;if(ath.some(a=>a.demo)){demoReset=true;fs.rmSync('data/extras',{recursive:true,force:true});fs.rmSync('data/gyoji.json',{force:true});console.log('[import] replacing demo data with real data');ath=[];ms=[];ts=[];sync={bashos:{}}}
  const A=new Map(ath.map(a=>[a.id,a])),seen=new Set(ms.map(m=>m.id)),T=new Map(ts.map(t=>[t.id,t])),newM=[];
  // Winning technique (kimarite) backfill: bouts imported before kimarite was stored have no `k`. Their days are requested once more
  // (tracked in sync.kchk, so days where the API has no technique, e.g. forfeits, are not re-requested every hour) and `k` is patched in.
@@ -44,6 +44,13 @@ async function run(){
    sync.bashos[key]=[...done];
    if(!T.has('B'+key))T.set('B'+key,{id:'B'+key,name:`${NM[b.m]} Basho ${b.y} – ${div}`,d:iso(b.s),cc:'JP',cat:div,results:[]})}}
  P.done();
+ // Sanshō (special prizes) are on the basho record, not in the bout lists. Stored as {b: basho id, t: shukun|kanto|gino, id: rikishi id}.
+ // Prizes are announced on day 14-15, so an unfinished basho is re-checked every run; once it is over it is marked done in sync.prizes.
+ let PR=demoReset?[]:rd('data/prizes.json',[]);const pdone=new Set(demoReset?[]:sync.prizes||[]),PZ=t=>/shukun/i.test(t)?'shukun':/kant/i.test(t)?'kanto':/gin/i.test(t)?'gino':null;
+ for(const b of bashos(today)){if(pdone.has(b.id))continue;
+  try{const j=await get('/api/basho/'+b.id);if(!j)continue;const l=j.specialPrizes||j.prizes||j.sansho;if(!Array.isArray(l))continue;
+   const got=l.map(p=>({b:b.id,t:PZ(String(p.type||p.name||p.prize||'')),id:'R'+(p.rikishiId||p.rikishi_id)})).filter(p=>p.t&&/^R\d+$/.test(p.id)&&A.has(p.id));
+   PR=PR.filter(p=>p.b!==b.id).concat(got);if(+today>=b.s+16*864e5)pdone.add(b.id)}catch(e){console.warn('[import] prizes failed for',b.id,e.message)}}
  const need=[...A.values()].filter(a=>a.apiId&&(!a.cc||a.cc==='XX'||a.jp===undefined||a.heya===undefined||a.pic===undefined)),R=bar('Rikishi details',need.length);
  for(const a of need){R.tick(a.name);try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn;a.jp=(j&&j.shikonaJp)||'';a.heya=(j&&j.heya)||''; // heya = stable (training house) the rikishi belongs to
   a.retired=!!(j&&j.intai); // intai = retirement date in Sumo-API; generate.js also has a fallback rule
@@ -52,11 +59,12 @@ async function run(){
  R.done();
  const {ok,errors}=validate(newM,new Set(A.keys()),new Set(ms.map(m=>m.id)));errors.forEach(e=>console.warn('[import] rejected',e));
  const all=[...ms,...ok];if(!all.length)throw Error('No bouts imported - keeping previous data');
+ await require('./sumostats').enrich(all,A,sync,today).catch(e=>console.warn('[sumostats] skipped:',e.message)); // gyoji, videos, duration (never fatal)
  for(const [id,t] of [...T]){const tm=all.filter(m=>m.t==id);if(!tm.length){T.delete(id);continue}
   const rec={};for(const m of tm){const [w,l]=m.sa>m.sb?[m.a,m.b]:[m.b,m.a];(rec[w]=rec[w]||{w:0,l:0}).w++;(rec[l]=rec[l]||{w:0,l:0}).l++}
   t.d=tm.reduce((x,m)=>m.d>x?m.d:x,'');t.n=Object.keys(rec).length;
   t.results=(sync.bashos[id.slice(1)]||[]).length>=15?Object.entries(rec).map(([i,r])=>({id:i,...r,p:1+Object.values(rec).filter(o=>o.w>r.w).length})).sort((a,b)=>a.p-b.p||a.id.localeCompare(b.id)):[]}
- wr('data/matches.json',all);wr('data/athletes.json',[...A.values()]);wr('data/tournaments.json',[...T.values()].sort((a,b)=>a.d.localeCompare(b.d)));
+ wr('data/prizes.json',PR.sort((x,y)=>y.b.localeCompare(x.b)||x.t.localeCompare(y.t)||x.id.localeCompare(y.id)));sync.prizes=[...pdone];wr('data/matches.json',all);wr('data/athletes.json',[...A.values()]);wr('data/tournaments.json',[...T.values()].sort((a,b)=>a.d.localeCompare(b.d)));
  sync.kchk=[...chk];sync.lastSync=today.toISOString();wr('data/sync.json',sync);
  console.log(`[import] done: ${ok.length} new bouts, ${errors.length} rejected, ${A.size} rikishi, ${T.size} tournaments`)}
 module.exports={run};

@@ -21,6 +21,13 @@ for(let t=0;t<20;t++){const d=new Date(Date.UTC(2026,0,10+14*t)).toISOString().s
 const KM=[['yorikiri',24],['oshidashi',21],['hatakikomi',9],['tsukiotoshi',7],['uwatenage',6],['yoritaoshi',5],['kotenage',4],['shitatenage',4],['hikiotoshi',4],['tsukidashi',4],['okuridashi',3],['sukuinage',3],['katasukashi',2],['kimedashi',2],['uwatedashinage',2]],KT=KM.reduce((n,k)=>n+k[1],0);
 const kimarite=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;let n=h%KT;for(const [k,w] of KM){if(n<w)return k;n-=w}};
 for(const m of matches)m.k=kimarite(m.id);
+// Fictional sanshō (special prizes) for the Honbasho-category demo tournaments: three prizes, each to a strong finisher, chosen by hash (random sequence untouched).
+const mkPrizes=tours=>{const hs=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h},o=[];
+ for(const t of tours)if(t.cat==='Honbasho'){const top=t.results.filter(r=>r.p<=9);for(const k of ['shukun','kanto','gino'])o.push({b:t.id,t:k,id:top[hs(t.id+k)%top.length].id})}return o};
+// Fictional gyoji (referees) and bout durations for the demo bouts (by hash, random sequence untouched). Demo bouts have no videos.
+const GJ={G1:{n:'Kimura Demo',nj:'木村デモ',r:'Tate-gyoji'},G2:{n:'Shikimori Demo',nj:'式守デモ',r:'Tate-gyoji'},G3:{n:'Kimura Sample',nj:'木村サンプル',r:'Sandanme gyoji'},G4:{n:'Shikimori Sample',nj:'式守サンプル',r:'Makushita gyoji'},G5:{n:'Kimura Test',nj:'木村テスト',r:'Jūryō gyoji'}};
+const mkExtras=ms=>{const hs=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h},o={},ks=Object.keys(GJ);
+ for(const m of ms){(o[m.t]=o[m.t]||{})[m.id]={g:ks[hs('g'+m.id)%ks.length],d:1500+hs('d'+m.id)%18000}}return o};
 // Fictional retirements (shown as a dagger in the site): a wrestler who has not fought in any of the last RETIRE_GAP tournaments.
 const RETIRE_GAP=+process.env.RETIRE_GAP||16,lastT={};for(const m of matches){const k=+m.t.slice(1)-1;for(const i of [m.a,m.b])if(!(lastT[i]>=k))lastT[i]=k}
 for(const a of ath)if(lastT[a.id]!==undefined&&lastT[a.id]<tours.length-RETIRE_GAP)a.retired=true;
@@ -28,5 +35,6 @@ for(const a of ath)if(lastT[a.id]!==undefined&&lastT[a.id]<tours.length-RETIRE_G
 const HEYA=['Isenoumi','Takasago','Kasugano','Nishikido','Oshima','Tatsunami','Hanakago','Kitanoumi','Sakaigawa','Shikoroyama','Dewanoumi','Futagoyama','Miyagino','Onoe','Shibatayama','Tokitsukaze'],hh=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return HEYA[h%HEYA.length]};
 for(const a of ath)a.heya=hh(a.id);
 const out=ath.map(({skill,...a})=>a);
-fs.writeFileSync('data/athletes.json',JSON.stringify(out));fs.writeFileSync('data/matches.json',JSON.stringify(matches));fs.writeFileSync('data/tournaments.json',JSON.stringify(tours));
+{const ex=mkExtras(matches);fs.rmSync('data/extras',{recursive:true,force:true});fs.mkdirSync('data/extras',{recursive:true});for(const t in ex)fs.writeFileSync(`data/extras/${t}.json`,JSON.stringify(ex[t]));fs.writeFileSync('data/gyoji.json',JSON.stringify(GJ))}
+fs.writeFileSync('data/prizes.json',JSON.stringify(mkPrizes(tours)));fs.writeFileSync('data/athletes.json',JSON.stringify(out));fs.writeFileSync('data/matches.json',JSON.stringify(matches));fs.writeFileSync('data/tournaments.json',JSON.stringify(tours));
 console.log(`Demo data: ${out.length} athletes, ${matches.length} matches, ${tours.length} tournaments`);
