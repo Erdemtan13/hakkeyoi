@@ -58,6 +58,7 @@ async function run(){
   if(j&&j.nskId)a.nsk=j.nskId;else{a.pic='';delete a.photo}}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}
   if(a.nsk&&a.pic===undefined){try{const h=await getText(PROFILE.replace('{id}',a.nsk)),m=h&&(h.match(/sumo_data\/rikishi\/270x474\/(\d+)\.jpg/)||h.match(/sumo_data\/rikishi\/\d+x\d+\/(\d{8})\.jpg/));a.pic=m?m[1]:'';if(m)a.photo=`${PHOTO}/${m[1]}.jpg`;else delete a.photo}catch(e){console.warn('[import] photo lookup failed:',e.message)}}}
  R.done();
+ const OV=rd('data/country-overrides.json',{});for(const a of A.values())if(OV[a.id])a.cc=OV[a.id]; // manual flag fixes, e.g. {"R123":"JP"}; applied on every import, so they survive re-checks
  const {ok,errors}=validate(newM,new Set(A.keys()),new Set(ms.map(m=>m.id)));errors.forEach(e=>console.warn('[import] rejected',e));
  const all=[...ms,...ok];if(!all.length)throw Error('No bouts imported - keeping previous data');
  await require('./sumostats').enrich(all,A,sync,today).catch(e=>console.warn('[sumostats] skipped:',e.message)); // gyoji, videos, duration (never fatal)
