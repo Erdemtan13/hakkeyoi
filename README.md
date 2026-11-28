@@ -112,6 +112,7 @@ rating = 1000 + sum(bout points x importance x decay)
 - **† retired.** `engine/ingestion.js` stores `retired: true` when Sumo-API reports a retirement date (`intai`). Rikishi imported earlier, or without that field, fall back to a rule in `engine/generate.js`: no bouts in any of the last 6 basho (only applied once at least 8 basho are loaded). Demo data uses the explicit `retired` flag only.
 - **🚼 new.** A rikishi whose first recorded bout is in the most recent basho (needs at least 2 basho loaded). If older tournaments have not been backfilled yet, some established rikishi can show 🚼 until the history is complete.
 - **Trophies.** The best record in a tournament earns a trophy (ties share it). There are nine designs that grow with importance: Exhibition (smallest), Jonokuchi, Jonidan, Sandanme, Makushita, Jungyo, Juryo, Honbasho, Makuuchi (biggest). They are inline SVG in `js/main.js` (`TD`/`trophy`), so nothing needs to load. They appear on each profile and on `trophies.html`, which also has a guide and a "most trophies" list.
+- **Matches.** `matches.html` lists every bout with search and a tournament filter (50 per page). Each bout has its own page (`match.html?id=…`) with both rikishi side by side (rank, rating, records), the head-to-head record and all their meetings. The importer also keeps the winning technique (`k`, from Sumo-API's `kimarite` field) on new bouts when the API provides it, and the match page shows it.
 - **Japanese.** Use the **EN / 日本語** buttons in the header, or add `?lang=ja` to any URL. The choice is remembered in the browser; with no choice made, the browser language decides. Interface text, division names, basho names and rikishi names (from `jp` in `athletes.json`) are translated. Translations live next to the English text in `js/main.js` as `L('English','日本語')`.
 
 ---
@@ -128,7 +129,7 @@ rating = 1000 + sum(bout points x importance x decay)
 
 ```
 index.html standings.html athletes.html athlete.html
-tournaments.html tournament.html trophies.html archives.html about.html   pages
+tournaments.html tournament.html matches.html match.html trophies.html archives.html about.html   pages
 js/main.js        all page logic        css/style.css   theme
 engine/           ingestion · validation · rating · generate
 scripts/          demo-data generator, local server

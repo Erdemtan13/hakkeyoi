@@ -36,7 +36,7 @@ async function run(){
      const id=`${key}-${day}-${x.matchNo}`;if(seen.has(id))continue;seen.add(id);
      const e='R'+x.eastId,w='R'+x.westId,ew=x.winnerId==x.eastId;
      for(const [i,n] of [[e,x.eastShikona],[w,x.westShikona]])if(!A.has(i))A.set(i,{id:i,name:n||i,cc:null,apiId:+i.slice(1)});
-     newM.push({id,t:'B'+key,d:iso(b.s+(day-1)*864e5),a:e,b:w,sa:ew?1:0,sb:ew?0:1,r:`${div} · Day ${day}`})}
+     newM.push({id,t:'B'+key,d:iso(b.s+(day-1)*864e5),a:e,b:w,sa:ew?1:0,sb:ew?0:1,r:`${div} · Day ${day}`,...(x.kimarite?{k:x.kimarite}:{})})}
     if(complete)done.add(day)}
    sync.bashos[key]=[...done];
    if(!T.has('B'+key))T.set('B'+key,{id:'B'+key,name:`${NM[b.m]} Basho ${b.y} – ${div}`,d:iso(b.s),cc:'JP',cat:div,results:[]})}}
