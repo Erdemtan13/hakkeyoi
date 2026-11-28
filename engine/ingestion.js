@@ -4,10 +4,12 @@
 // follow the API as I understand it - if the first run reports "Unexpected response", the message lists what came back.
 const fs=require('fs'),{validate}=require('./validation'),{bar}=require('./progress');
 const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||6,DIVS=['Makuuchi','Juryo','Makushita','Sandanme','Jonidan','Jonokuchi'],DELAY=+(process.env.SUMO_DELAY??250);
-const PHOTO=process.env.SUMO_PHOTO_BASE||'https://www.sumo.or.jp/img/sumo_data/rikishi/270x474'; // mugshot = PHOTO/<nskId>.jpg (Japan Sumo Association); change here if the pattern differs
+const PHOTO=process.env.SUMO_PHOTO_BASE||'https://www.sumo.or.jp/img/sumo_data/rikishi/270x474',PROFILE=process.env.SUMO_PROFILE_URL||'https://www.sumo.or.jp/EnSumoDataRikishi/profile/{id}/';
+// The photo file name (e.g. 20150034.jpg) is NOT the NSK id, so it is read from the rikishi's Japan Sumo Association profile page.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
 const wr=(f,o)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(o));fs.renameSync(f+'.tmp',f)};
 async function get(path){for(let i=1;i<=3;i++){try{const r=await fetch(BASE+path,{headers:{'User-Agent':'hakkeyoi hourly sync (GitHub Actions)'}});if(r.status==404)return null;if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();await sleep(DELAY);return j}catch(e){if(i==3)throw Error(path+': '+e.message);await sleep(1500*i)}}}
+async function getText(url){for(let i=1;i<=3;i++){try{const r=await fetch(url,{headers:{'User-Agent':'hakkeyoi hourly sync (GitHub Actions)'}});if(r.status==404)return null;if(!r.ok)throw Error('HTTP '+r.status);const t=await r.text();await sleep(DELAY);return t}catch(e){if(i==3)throw Error(url+': '+e.message);await sleep(1500*i)}}}
 const CO={Mongolia:'MN',Georgia:'GE',Bulgaria:'BG',Ukraine:'UA',Egypt:'EG',Brazil:'BR',China:'CN',Korea:'KR',Hungary:'HU',Russia:'RU',USA:'US','United States':'US',Tonga:'TO',Estonia:'EE',Kazakhstan:'KZ',Philippines:'PH',France:'FR',Czech:'CZ',Germany:'DE',Italy:'IT',Poland:'PL',Argentina:'AR',Taiwan:'TW',Canada:'CA',Peru:'PE'};
 const cc=s=>{for(const k in CO)if((s||'').includes(k))return CO[k];return 'JP'};
 const NM={1:'Hatsu',3:'Haru',5:'Natsu',7:'Nagoya',9:'Aki',11:'Kyushu'},iso=ms=>new Date(ms).toISOString().slice(0,10);
@@ -34,8 +36,9 @@ async function run(){
    sync.bashos[key]=[...done];
    if(!T.has('B'+key))T.set('B'+key,{id:'B'+key,name:`${NM[b.m]} Basho ${b.y} – ${div}`,d:iso(b.s),cc:'JP',cat:div,results:[]})}}
  P.done();
- const need=[...A.values()].filter(a=>a.apiId&&(!a.cc||a.cc==='XX'||a.jp===undefined)),R=bar('Rikishi details',need.length);
- for(const a of need){R.tick(a.name);try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn;a.jp=(j&&j.shikonaJp)||'';if(j&&j.nskId){a.nsk=j.nskId;a.photo=`${PHOTO}/${j.nskId}.jpg`}}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}}
+ const need=[...A.values()].filter(a=>a.apiId&&(!a.cc||a.cc==='XX'||a.jp===undefined||a.pic===undefined)),R=bar('Rikishi details',need.length);
+ for(const a of need){R.tick(a.name);try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn;a.jp=(j&&j.shikonaJp)||'';if(j&&j.nskId)a.nsk=j.nskId;else{a.pic='';delete a.photo}}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}
+  if(a.nsk&&a.pic===undefined){try{const h=await getText(PROFILE.replace('{id}',a.nsk)),m=h&&(h.match(/sumo_data\/rikishi\/270x474\/(\d+)\.jpg/)||h.match(/sumo_data\/rikishi\/\d+x\d+\/(\d{8})\.jpg/));a.pic=m?m[1]:'';if(m)a.photo=`${PHOTO}/${m[1]}.jpg`;else delete a.photo}catch(e){console.warn('[import] photo lookup failed:',e.message)}}}
  R.done();
  const {ok,errors}=validate(newM,new Set(A.keys()),new Set(ms.map(m=>m.id)));errors.forEach(e=>console.warn('[import] rejected',e));
  const all=[...ms,...ok];if(!all.length)throw Error('No bouts imported - keeping previous data');

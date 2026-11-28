@@ -1,4 +1,3 @@
-const PHOTO='https://www.sumo.or.jp/img/sumo_data/rikishi/270x474';
 const J=f=>fetch(f).then(r=>{if(!r.ok)throw Error(f+' not found');return r.json()}),Q=new URLSearchParams(location.search),pg=document.body.dataset.page;
 const flag=c=>`<img class="flag" src="https://flagsapi.com/${c}/shiny/64.png" alt="${c}" title="${c}" onerror="this.outerHTML='<span class=cc>${c}</span>'">`;
 const NAV=[['index','Home'],['standings','Leaderboard'],['athletes','Rikishi'],['tournaments','Tournaments'],['archives','Archives'],['about','About & method']];
@@ -36,7 +35,7 @@ async athlete(){const[rk,ms,ts,aths]=await Promise.all([J('data/rankings.json'),
  ${panel('Performance',`Matches: ${g}<br>Win rate: ${g?Math.round(100*a.w/g):0}%<br>Tournaments played: ${new Set(mine.map(m=>m.t)).size}`)}
  ${panel('Ranking history',tbl(['As of','Rank','Rating'],[...a.hist].reverse().map(h=>[h[0],'#'+h[1],h[2]])))}</div></div>`);
  if(!jp&&/^R\d+$/.test(id))fetch('https://sumo-api.com/api/rikishi/'+id.slice(1)).then(r=>r.json()).then(j=>{if(!j)return;if(j.shikonaJp){const e=document.getElementById('jpn');e.textContent=j.shikonaJp;e.hidden=false;document.getElementById('ph').textContent=j.shikonaJp[0]}
-  if(j.nskId&&!X.photo){const i=new Image();i.alt=a.name;i.referrerPolicy='no-referrer';i.onload=()=>document.getElementById('mug').appendChild(i);i.src=PHOTO+'/'+j.nskId+'.jpg'}}).catch(()=>{})
+}).catch(()=>{})
  },
 async tournaments(){const ts=await J('data/tournaments.json');shell('<h1>Tournaments</h1>'+tbl(['Date','Tournament','Country','Category','Participants'],[...ts].reverse().map(t=>[t.d,tl(t),flag(t.cc)+' '+t.cc,t.cat,t.n??t.results.length])))},
 async tournament(){const[rk,ms,ts]=await Promise.all([J('data/rankings.json'),J('data/matches.json'),J('data/tournaments.json')]),t=ts.find(x=>x.id==Q.get('id'));
