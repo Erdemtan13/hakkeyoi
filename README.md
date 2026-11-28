@@ -4,7 +4,7 @@ An independent leaderboard for professional sumo wrestlers (rikishi). It takes r
 
 > **Unofficial.** hakkeyoi is not affiliated with the Japan Sumo Association. Bout data is provided by [Sumo-API.com](https://www.sumo-api.com/). The rating formula is **provisional** and is not an official ranking (the official ranking is the *banzuke*).
 
-**What you get:** a top-1000 leaderboard (25 per page) of professional wrestlers from all six divisions with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · tournament pages with bout-by-bout results · an archive of historical leaderboards.
+**What you get:** a top-1000 leaderboard (25 per page) of professional wrestlers from all six divisions with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · a rank-over-time chart on every profile · † for retired and 🚼 for new rikishi · tournament pages with bout-by-bout results · an archive of historical leaderboards · an English / 日本語 language switch.
 
 Want to run or publish your own copy? Jump to the [beginner setup guide](#set-it-up-yourself-beginner-guide).
 
@@ -54,7 +54,7 @@ flowchart TD
 
 | File | Contents |
 |---|---|
-| `data/athletes.json` | Wrestler ID, name, country code |
+| `data/athletes.json` | Wrestler ID, name, Japanese name (`jp`), country code, `retired` flag |
 | `data/matches.json` | One record per decided bout |
 | `data/tournaments.json` | Each basho and division, with final standings once day 15 is complete |
 | `data/rankings.json` | Current leaderboard with movement and per-snapshot history |
@@ -103,6 +103,15 @@ rating = 1000 + sum(bout points x importance x decay)
 **Movement and archive.** After each tournament date the engine stores a leaderboard snapshot. The "Move" column compares the current rank with the previous snapshot, and the Archives page lets you open any past snapshot and see the changes.
 
 **It is meant to be changed.** Every weight lives in `CONFIG` at the top of [`engine/rating.js`](engine/rating.js), and the scoring code is isolated in that one file so the formula can be replaced entirely. Run `npm run generate` to recalculate after editing.
+
+---
+
+## Rank chart, † / 🚼 symbols and Japanese
+
+- **Rank chart.** Each profile page draws the rikishi's leaderboard rank at every snapshot (rank 1 at the top). It starts at the rikishi's first bout; for a retired rikishi it stops at their last bout. It is plain SVG built in `js/main.js` (`rankChart`), with no libraries.
+- **† retired.** `engine/ingestion.js` stores `retired: true` when Sumo-API reports a retirement date (`intai`). Rikishi imported earlier, or without that field, fall back to a rule in `engine/generate.js`: no bouts in any of the last 6 basho (only applied once at least 8 basho are loaded). Demo data uses the explicit `retired` flag only.
+- **🚼 new.** A rikishi whose first recorded bout is in the most recent basho (needs at least 2 basho loaded). If older tournaments have not been backfilled yet, some established rikishi can show 🚼 until the history is complete.
+- **Japanese.** Use the **EN / 日本語** buttons in the header, or add `?lang=ja` to any URL. The choice is remembered in the browser; with no choice made, the browser language decides. Interface text, division names, basho names and rikishi names (from `jp` in `athletes.json`) are translated. Translations live next to the English text in `js/main.js` as `L('English','日本語')`.
 
 ---
 

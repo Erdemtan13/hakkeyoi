@@ -1,4 +1,4 @@
-body{margin:0;background:#e9dfc9;font:13px/1.45 Verdana,Tahoma,sans-serif;color:#1d1a17}
+body{margin:0;background:#e9dfc9;font:13px/1.45 Verdana,Tahoma,'Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;color:#1d1a17}
 a{color:#9c1c17}#wrap{max-width:980px;margin:0 auto;background:#faf5e8;border:1px solid #8c7b5a;border-top:0}
 header{background:#1d1a17;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;border-bottom:4px solid #b5221f}
 header b{font:bold 32px Georgia,serif;letter-spacing:1px;color:#f3e6c8}
@@ -23,3 +23,12 @@ footer{border-top:1px solid #8c7b5a;background:#d9ccae;padding:8px 16px;font-siz
 .jpname{font:bold 20px 'Yu Mincho','Hiragino Mincho ProN','MS Mincho',serif;margin:-4px 0 8px}
 @media(max-width:700px){.prof{flex-direction:column}}
 .mug img{z-index:1}
+.lang{margin-left:auto;display:flex;gap:4px}.lang a{color:#f3e6c8;text-decoration:none;padding:3px 9px;border:1px solid #6b5f4c;border-radius:3px;font-size:12px}.lang a.on{background:#b5221f;border-color:#b5221f;color:#fff;font-weight:bold}
+:lang(ja) h1,:lang(ja) header b{font-family:'Yu Mincho','Hiragino Mincho ProN','MS Mincho',Georgia,serif}
+.rom{font:bold 15px Georgia,serif;color:#6b5f4c}
+.mk{font-weight:normal;cursor:help;text-decoration:none}
+.legend{margin-bottom:4px}
+.rc{width:100%;height:auto;display:block}.rc text{font:11px Verdana,Tahoma,'Hiragino Kaku Gothic ProN','Yu Gothic',Meiryo,sans-serif;fill:#665}
+.rc .grid line{stroke:#e3d8bd}.rc .ax{stroke:#8c7b5a}.rc .ln{fill:none;stroke:#9c1c17;stroke-width:2;stroke-linejoin:round}
+.rc .pt{fill:#fff;stroke:#9c1c17;stroke-width:2}.rc .pk{fill:#9c1c17;stroke:#9c1c17}.rc .pl{fill:#9c1c17;font-weight:bold}
+.cap{margin:6px 0 0;color:#555;font-size:12px}
