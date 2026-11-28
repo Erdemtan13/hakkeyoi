@@ -24,6 +24,9 @@ for(const m of matches)m.k=kimarite(m.id);
 // Fictional retirements (shown as a dagger in the site): a wrestler who has not fought in any of the last RETIRE_GAP tournaments.
 const RETIRE_GAP=+process.env.RETIRE_GAP||16,lastT={};for(const m of matches){const k=+m.t.slice(1)-1;for(const i of [m.a,m.b])if(!(lastT[i]>=k))lastT[i]=k}
 for(const a of ath)if(lastT[a.id]!==undefined&&lastT[a.id]<tours.length-RETIRE_GAP)a.retired=true;
+// Fictional stables (heya), by hash of the athlete id so the random sequence above is untouched.
+const HEYA=['Isenoumi','Takasago','Kasugano','Nishikido','Oshima','Tatsunami','Hanakago','Kitanoumi','Sakaigawa','Shikoroyama','Dewanoumi','Futagoyama','Miyagino','Onoe','Shibatayama','Tokitsukaze'],hh=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return HEYA[h%HEYA.length]};
+for(const a of ath)a.heya=hh(a.id);
 const out=ath.map(({skill,...a})=>a);
 fs.writeFileSync('data/athletes.json',JSON.stringify(out));fs.writeFileSync('data/matches.json',JSON.stringify(matches));fs.writeFileSync('data/tournaments.json',JSON.stringify(tours));
 console.log(`Demo data: ${out.length} athletes, ${matches.length} matches, ${tours.length} tournaments`);
