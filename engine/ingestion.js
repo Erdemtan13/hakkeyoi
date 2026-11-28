@@ -3,7 +3,7 @@
 // NOTE: response field names (eastId, westId, winnerId, matchNo, eastShikona, westShikona; rikishi shikonaEn, shusshin)
 // follow the API as I understand it - if the first run reports "Unexpected response", the message lists what came back.
 const fs=require('fs'),{validate}=require('./validation'),{bar}=require('./progress');
-const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||6,DIVS=['Makuuchi','Juryo','Makushita','Sandanme','Jonidan','Jonokuchi'],DELAY=+(process.env.SUMO_DELAY??250);
+const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||36,PER_RUN=+process.env.BASHO_PER_RUN||6,DIVS=['Makuuchi','Juryo','Makushita','Sandanme','Jonidan','Jonokuchi'],DELAY=+(process.env.SUMO_DELAY??250);
 const PHOTO=process.env.SUMO_PHOTO_BASE||'https://www.sumo.or.jp/img/sumo_data/rikishi/270x474',PROFILE=process.env.SUMO_PROFILE_URL||'https://www.sumo.or.jp/EnSumoDataRikishi/profile/{id}/';
 // The photo file name (e.g. 20150034.jpg) is NOT the NSK id, so it is read from the rikishi's Japan Sumo Association profile page.
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
@@ -19,7 +19,12 @@ async function run(){
  const today=new Date();let ath=rd('data/athletes.json',[]),ms=rd('data/matches.json',[]),ts=rd('data/tournaments.json',[]),sync=rd('data/sync.json',{bashos:{}});
  if(ath.some(a=>a.demo)){console.log('[import] replacing demo data with real data');ath=[];ms=[];ts=[];sync={bashos:{}}}
  const A=new Map(ath.map(a=>[a.id,a])),seen=new Set(ms.map(m=>m.id)),T=new Map(ts.map(t=>[t.id,t])),newM=[];
- const BL=bashos(today);let pending=0;for(const b of BL){const md=Math.min(15,Math.floor((+today-b.s)/864e5)+1);for(const div of DIVS){const dn=new Set(sync.bashos[`${b.id}-${div}`]||[]);for(let d=1;d<=md;d++)if(!dn.has(d))pending++}}
+ // History is backfilled gradually: the 2 newest tournaments and any already-started one are always processed,
+ // but at most PER_RUN never-touched older tournaments are started per run (the rest follow on later hourly runs).
+ const maxD=b=>Math.min(15,Math.floor((+today-b.s)/864e5)+1),pend=b=>{let n=0;for(const div of DIVS){const dn=new Set(sync.bashos[`${b.id}-${div}`]||[]);for(let d=1;d<=maxD(b);d++)if(!dn.has(d))n++}return n},touched=b=>DIVS.some(d=>sync.bashos[`${b.id}-${d}`]);
+ let budget=PER_RUN,queued=0;const BL=bashos(today).filter((b,i)=>{if(!pend(b))return false;if(i<2||touched(b)||budget-->0)return true;queued++;return false});
+ let pending=0;for(const b of BL)pending+=pend(b);
+ if(queued)console.log(`[import] ${queued} older tournaments queued for later runs (${PER_RUN} new per run)`);
  console.log(`[import] ${BL.length} tournaments x ${DIVS.length} divisions - ${pending} requests to make`);const P=bar('Fetching bouts',pending);
  for(const b of BL){const maxDay=Math.min(15,Math.floor((+today-b.s)/864e5)+1);
   for(const div of DIVS){const key=`${b.id}-${div}`,done=new Set(sync.bashos[key]||[]);
