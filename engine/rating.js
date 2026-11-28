@@ -1,9 +1,9 @@
-// PROVISIONAL scoring method - NOT an official pétanque ranking. Replace freely.
+// PROVISIONAL scoring method - NOT an official sumo ranking. Replace freely.
 // rating = base + sum over matches/tournaments of (points * tournament importance * time decay) + consistency bonus
-const CONFIG={base:1000,winPoints:20,lossPoints:-12,marginBonusPerPoint:0.8,
- importance:{'Grand Prix':3,'International':2,'National':1},
- placingBonus:{1:150,2:90,3:50,5:20,9:8,17:3,33:0},
- consistencyWeight:60,consistencyMinGames:10,useTimeDecay:true,halfLifeDays:180};
+const CONFIG={base:1000,winPoints:20,lossPoints:-12,marginBonusPerPoint:0,
+ importance:{'Makuuchi':3,'Juryo':2,'Honbasho':3,'Jungyo':2,'Exhibition':1},
+ placingBonus:{1:150,2:90,3:50},
+ consistencyWeight:60,consistencyMinGames:10,useTimeDecay:true,halfLifeDays:365};
 function compute(athletes,matches,tournaments,asOf,C=CONFIG){
  const T=Object.fromEntries(tournaments.map(t=>[t.id,t])),S={};
  athletes.forEach(a=>S[a.id]={rating:C.base,w:0,l:0});

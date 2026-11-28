@@ -1,18 +1,44 @@
-// Importer for a FUTURE authorized API. No API is configured by default, so this does nothing until you set one up.
-// Config: config/config.json (copy config.example.json) OR env vars BOULEON_API_URL / BOULEON_API_KEY (GitHub secrets).
+// Imports REAL sumo results from the free Sumo-API (https://www.sumo-api.com). No key needed.
+// Rules from their usage page: credit them on the site (done in the footer), cache data, don't hammer the API.
+// NOTE: response field names (eastId, westId, winnerId, matchNo, eastShikona, westShikona; rikishi shikonaEn, shusshin)
+// follow the API as I understand it - if the first run reports "Unexpected response", the message lists what came back.
 const fs=require('fs'),{validate}=require('./validation');
-(async()=>{let c={};try{c=JSON.parse(fs.readFileSync('config/config.json','utf8'))}catch{}
- const url=process.env.BOULEON_API_URL||c.apiUrl,key=process.env.BOULEON_API_KEY||c.apiKey;
- if(!url){console.log('[import] No API configured - skipping. Site keeps using existing (demo) data.');return}
- let sync={};try{sync=JSON.parse(fs.readFileSync('data/sync.json','utf8'))}catch{}
- const ath=JSON.parse(fs.readFileSync('data/athletes.json')),ms=JSON.parse(fs.readFileSync('data/matches.json'));
- const got=[];let next=`${url}${url.includes('?')?'&':'?'}${sync.lastSync?'since='+encodeURIComponent(sync.lastSync):''}`;
- const started=new Date().toISOString();
- try{while(next){const r=await fetch(next,{headers:key?{Authorization:'Bearer '+key}:{}});if(!r.ok)throw Error('HTTP '+r.status);
-  const j=await r.json();got.push(...(j.results||[]));next=j.next||null}}
- catch(e){console.error('[import] FAILED, keeping previous data:',e.message);process.exit(1)}
- // ASSUMED response shape {results:[{id,t,d,a,b,sa,sb}],next}; adapt here to the real API's format.
- const {ok,errors}=validate(got,new Set(ath.map(a=>a.id)),new Set(ms.map(m=>m.id)));
- errors.forEach(e=>console.warn('[import] rejected',e));
- fs.writeFileSync('data/matches.json.tmp',JSON.stringify([...ms,...ok]));fs.renameSync('data/matches.json.tmp','data/matches.json');
- fs.writeFileSync('data/sync.json',JSON.stringify({lastSync:started}));console.log(`[import] ${ok.length} new, ${errors.length} rejected`)})();
+const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||6,DIVS=['Makuuchi','Juryo'],DELAY=+(process.env.SUMO_DELAY??250);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
+const wr=(f,o)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(o));fs.renameSync(f+'.tmp',f)};
+async function get(path){for(let i=1;i<=3;i++){try{const r=await fetch(BASE+path,{headers:{'User-Agent':'hakkeyoi hourly sync (GitHub Actions)'}});if(r.status==404)return null;if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();await sleep(DELAY);return j}catch(e){if(i==3)throw Error(path+': '+e.message);await sleep(1500*i)}}}
+const CO={Mongolia:'MN',Georgia:'GE',Bulgaria:'BG',Ukraine:'UA',Egypt:'EG',Brazil:'BR',China:'CN',Korea:'KR',Hungary:'HU',Russia:'RU',USA:'US','United States':'US',Tonga:'TO',Estonia:'EE',Kazakhstan:'KZ',Philippines:'PH',France:'FR',Czech:'CZ',Germany:'DE',Italy:'IT',Poland:'PL',Argentina:'AR',Taiwan:'TW',Canada:'CA',Peru:'PE'};
+const cc=s=>{for(const k in CO)if((s||'').includes(k))return CO[k];return 'JP'};
+const NM={1:'Hatsu',3:'Haru',5:'Natsu',7:'Nagoya',9:'Aki',11:'Kyushu'},iso=ms=>new Date(ms).toISOString().slice(0,10);
+const startDate=(y,m)=>{const fd=new Date(Date.UTC(y,m-1,1)).getUTCDay();return Date.UTC(y,m-1,1+(7-fd)%7+7)}; // 2nd Sunday
+function bashos(today){const o=[];for(let y=today.getUTCFullYear();o.length<N&&y>2000;y--)for(const m of [11,9,7,5,3,1]){const s=startDate(y,m);if(s<=+today&&o.length<N)o.push({id:`${y}${String(m).padStart(2,'0')}`,y,m,s})}return o}
+async function run(){
+ const today=new Date();let ath=rd('data/athletes.json',[]),ms=rd('data/matches.json',[]),ts=rd('data/tournaments.json',[]),sync=rd('data/sync.json',{bashos:{}});
+ if(ath.some(a=>a.demo)){console.log('[import] replacing demo data with real data');ath=[];ms=[];ts=[];sync={bashos:{}}}
+ const A=new Map(ath.map(a=>[a.id,a])),seen=new Set(ms.map(m=>m.id)),T=new Map(ts.map(t=>[t.id,t])),newM=[];
+ for(const b of bashos(today)){const maxDay=Math.min(15,Math.floor((+today-b.s)/864e5)+1);
+  for(const div of DIVS){const key=`${b.id}-${div}`,done=new Set(sync.bashos[key]||[]);
+   for(let day=1;day<=maxDay;day++){if(done.has(day))continue;
+    const j=await get(`/api/basho/${b.id}/torikumi/${div}/${day}`),list=j&&(Array.isArray(j)?j:j.torikumi);
+    if(!list){if(j)throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`);continue}
+    let complete=list.length>0;
+    for(const x of list){if(!x.winnerId||!x.eastId||!x.westId){complete=false;continue}
+     const id=`${key}-${day}-${x.matchNo}`;if(seen.has(id))continue;seen.add(id);
+     const e='R'+x.eastId,w='R'+x.westId,ew=x.winnerId==x.eastId;
+     for(const [i,n] of [[e,x.eastShikona],[w,x.westShikona]])if(!A.has(i))A.set(i,{id:i,name:n||i,cc:null,apiId:+i.slice(1)});
+     newM.push({id,t:'B'+key,d:iso(b.s+(day-1)*864e5),a:e,b:w,sa:ew?1:0,sb:ew?0:1,r:`${div} · Day ${day}`})}
+    if(complete)done.add(day)}
+   sync.bashos[key]=[...done];
+   if(!T.has('B'+key))T.set('B'+key,{id:'B'+key,name:`${NM[b.m]} Basho ${b.y} – ${div}`,d:iso(b.s),cc:'JP',cat:div,results:[]})}}
+ for(const a of A.values())if(!a.cc||a.cc==='XX'){try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}}
+ const {ok,errors}=validate(newM,new Set(A.keys()),new Set(ms.map(m=>m.id)));errors.forEach(e=>console.warn('[import] rejected',e));
+ const all=[...ms,...ok];if(!all.length)throw Error('No bouts imported - keeping previous data');
+ for(const [id,t] of [...T]){const tm=all.filter(m=>m.t==id);if(!tm.length){T.delete(id);continue}
+  const rec={};for(const m of tm){const [w,l]=m.sa>m.sb?[m.a,m.b]:[m.b,m.a];(rec[w]=rec[w]||{w:0,l:0}).w++;(rec[l]=rec[l]||{w:0,l:0}).l++}
+  t.d=tm.reduce((x,m)=>m.d>x?m.d:x,'');t.n=Object.keys(rec).length;
+  t.results=(sync.bashos[id.slice(1)]||[]).length>=15?Object.entries(rec).map(([i,r])=>({id:i,...r,p:1+Object.values(rec).filter(o=>o.w>r.w).length})).sort((a,b)=>a.p-b.p||a.id.localeCompare(b.id)):[]}
+ wr('data/matches.json',all);wr('data/athletes.json',[...A.values()]);wr('data/tournaments.json',[...T.values()].sort((a,b)=>a.d.localeCompare(b.d)));
+ sync.lastSync=today.toISOString();wr('data/sync.json',sync);
+ console.log(`[import] done: ${ok.length} new bouts, ${errors.length} rejected, ${A.size} rikishi, ${T.size} tournaments`)}
+module.exports={run};
+if(require.main===module)run().catch(e=>{console.error('[import] FAILED, previous data kept:',e.message);process.exit(1)});
