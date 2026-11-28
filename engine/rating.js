@@ -1,7 +1,7 @@
 // PROVISIONAL scoring method - NOT an official sumo ranking. Replace freely.
 // rating = base + sum over matches/tournaments of (points * tournament importance * time decay) + consistency bonus
 const CONFIG={base:1000,winPoints:20,lossPoints:-12,marginBonusPerPoint:0,
- importance:{'Makuuchi':3,'Juryo':2,'Honbasho':3,'Jungyo':2,'Exhibition':1},
+ importance:{'Makuuchi':3,'Juryo':2,'Makushita':1.5,'Sandanme':1,'Jonidan':0.75,'Jonokuchi':0.5,'Honbasho':3,'Jungyo':2,'Exhibition':1},
  placingBonus:{1:150,2:90,3:50},
  consistencyWeight:60,consistencyMinGames:10,useTimeDecay:true,halfLifeDays:365};
 function compute(athletes,matches,tournaments,asOf,C=CONFIG){

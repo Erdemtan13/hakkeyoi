@@ -3,7 +3,7 @@
 // NOTE: response field names (eastId, westId, winnerId, matchNo, eastShikona, westShikona; rikishi shikonaEn, shusshin)
 // follow the API as I understand it - if the first run reports "Unexpected response", the message lists what came back.
 const fs=require('fs'),{validate}=require('./validation');
-const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||6,DIVS=['Makuuchi','Juryo'],DELAY=+(process.env.SUMO_DELAY??250);
+const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||6,DIVS=['Makuuchi','Juryo','Makushita','Sandanme','Jonidan','Jonokuchi'],DELAY=+(process.env.SUMO_DELAY??250);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
 const wr=(f,o)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(o));fs.renameSync(f+'.tmp',f)};
 async function get(path){for(let i=1;i<=3;i++){try{const r=await fetch(BASE+path,{headers:{'User-Agent':'hakkeyoi hourly sync (GitHub Actions)'}});if(r.status==404)return null;if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();await sleep(DELAY);return j}catch(e){if(i==3)throw Error(path+': '+e.message);await sleep(1500*i)}}}
@@ -20,7 +20,7 @@ async function run(){
   for(const div of DIVS){const key=`${b.id}-${div}`,done=new Set(sync.bashos[key]||[]);
    for(let day=1;day<=maxDay;day++){if(done.has(day))continue;
     const j=await get(`/api/basho/${b.id}/torikumi/${div}/${day}`),list=j&&(Array.isArray(j)?j:j.torikumi);
-    if(!list){if(j)throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`);continue}
+    if(!list){if(j)throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`);if(day==1)console.warn('[import] no data returned for',key);continue}
     let complete=list.length>0;
     for(const x of list){if(!x.winnerId||!x.eastId||!x.westId){complete=false;continue}
      const id=`${key}-${day}-${x.matchNo}`;if(seen.has(id))continue;seen.add(id);

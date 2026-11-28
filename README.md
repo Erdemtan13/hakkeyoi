@@ -4,7 +4,7 @@ An independent leaderboard for professional sumo wrestlers (rikishi). It takes r
 
 > **Unofficial.** hakkeyoi is not affiliated with the Japan Sumo Association. Bout data is provided by [Sumo-API.com](https://www.sumo-api.com/). The rating formula is **provisional** and is not an official ranking (the official ranking is the *banzuke*).
 
-**What you get:** a leaderboard of every wrestler in the imported divisions (roughly 95 rikishi) with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · tournament pages with bout-by-bout results · an archive of historical leaderboards.
+**What you get:** a top-500 leaderboard of professional wrestlers from all six divisions with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · tournament pages with bout-by-bout results · an archive of historical leaderboards.
 
 Want to run or publish your own copy? Jump to the [beginner setup guide](#set-it-up-yourself-beginner-guide).
 
@@ -33,7 +33,7 @@ The workflow in `.github/workflows/pulse.yml` runs at minute 17 of every hour (G
 ```mermaid
 flowchart TD
   S["Hourly run starts"] --> T["Pick the last 6 tournaments<br/>(basho) that have started"]
-  T --> L["For each basho, division<br/>(Makuuchi, Juryo) and day 1-15"]
+  T --> L["For each basho, division<br/>(all six divisions) and day 1-15"]
   L --> Q{"Day already<br/>complete?"}
   Q -->|yes| SK["Skip it"]
   Q -->|no| F["Request that day's bouts<br/>from Sumo-API"]
@@ -70,7 +70,7 @@ The rating is calculated from bout and tournament records, not typed in by hand.
 ```mermaid
 flowchart LR
   B["Every decided bout"] --> P["Win: +20<br/>Loss: -12"]
-  P --> I["x tournament importance<br/>Makuuchi 3, Juryo 2"]
+  P --> I["x tournament importance<br/>Makuuchi 3 down to Jonokuchi 0.5"]
   I --> D["x time decay<br/>halves every 365 days"]
   D --> SUM(("Sum"))
   TR["Tournament finish<br/>1st/2nd/3rd best record<br/>+150 / +90 / +50"] --> I2["x importance x decay"] --> SUM
@@ -108,7 +108,7 @@ rating = 1000 + sum(bout points x importance x decay)
 
 ## Limitations
 
-- Only the **Makuuchi and Juryo** divisions and the **last 6 tournaments** are imported by default (`BACKFILL_BASHO` raises the history).
+- Only the **last 6 tournaments** of the six professional divisions (Makuuchi, Juryo, Makushita, Sandanme, Jonidan, Jonokuchi) are imported by default (`BACKFILL_BASHO` raises the history).
 - The formula is provisional and has not been validated against the official banzuke.
 - Results depend on Sumo-API's completeness and timing. It is not a guaranteed real-time feed, so an update can lag during a tournament.
 - Nationality is inferred from birthplace and can be wrong.
@@ -161,7 +161,7 @@ No programming experience needed. Every step says exactly what to click.
 - If `pulse` is missing in Actions, the hidden `.github` folder was skipped by the upload: on the repo's **Code** tab click **Add file ▸ Create new file**, type `.github/workflows/pulse.yml` as the name, paste the contents of that file from the project, and click **Commit changes**.
 
 ### E. Updating data
-Nothing to do by hand: the hourly job (or `npm run import`) fetches results from Sumo-API.com. First run: Actions ▸ pulse ▸ Run workflow (replaces any demo data with the last 6 tournaments of Makuuchi and Juryo). Change `BACKFILL_BASHO` in `engine/ingestion.js` or the workflow to fetch more history. Don't edit `data/` files by hand.
+Nothing to do by hand: the hourly job (or `npm run import`) fetches results from Sumo-API.com. First run: Actions ▸ pulse ▸ Run workflow (replaces any demo data with the last 6 tournaments of all six divisions; the first run makes about 1,500 requests and takes roughly 10 minutes). Change `BACKFILL_BASHO` in `engine/ingestion.js` or the workflow to fetch more history. Don't edit `data/` files by hand.
 
 ### F. Data source
 Real data comes from [Sumo-API.com](https://www.sumo-api.com) (free, no key; credit is shown in the footer as their usage page requires). Nationality is guessed from each wrestler's birthplace and defaults to JP. If the first import fails with `Unexpected response`, the message shows what the API returned; send it to me and the field names in `engine/ingestion.js` can be adjusted.
