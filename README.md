@@ -111,6 +111,7 @@ rating = 1000 + sum(bout points x importance x decay)
 - **Rank chart.** Each profile page draws the rikishi's leaderboard rank at every snapshot (rank 1 at the top). It starts at the rikishi's first bout; for a retired rikishi it stops at their last bout. It is plain SVG built in `js/main.js` (`rankChart`), with no libraries.
 - **† retired.** `engine/ingestion.js` stores `retired: true` when Sumo-API reports a retirement date (`intai`). Rikishi imported earlier, or without that field, fall back to a rule in `engine/generate.js`: no bouts in any of the last 6 basho (only applied once at least 8 basho are loaded). Demo data uses the explicit `retired` flag only.
 - **🚼 new.** A rikishi whose first recorded bout is in the most recent basho (needs at least 2 basho loaded). If older tournaments have not been backfilled yet, some established rikishi can show 🚼 until the history is complete.
+- **Trophies.** The best record in a tournament earns a trophy (ties share it). There are nine designs that grow with importance: Exhibition (smallest), Jonokuchi, Jonidan, Sandanme, Makushita, Jungyo, Juryo, Honbasho, Makuuchi (biggest). They are inline SVG in `js/main.js` (`TD`/`trophy`), so nothing needs to load. They appear on each profile and on `trophies.html`, which also has a guide and a "most trophies" list.
 - **Japanese.** Use the **EN / 日本語** buttons in the header, or add `?lang=ja` to any URL. The choice is remembered in the browser; with no choice made, the browser language decides. Interface text, division names, basho names and rikishi names (from `jp` in `athletes.json`) are translated. Translations live next to the English text in `js/main.js` as `L('English','日本語')`.
 
 ---
@@ -127,7 +128,7 @@ rating = 1000 + sum(bout points x importance x decay)
 
 ```
 index.html standings.html athletes.html athlete.html
-tournaments.html tournament.html archives.html about.html   pages
+tournaments.html tournament.html trophies.html archives.html about.html   pages
 js/main.js        all page logic        css/style.css   theme
 engine/           ingestion · validation · rating · generate
 scripts/          demo-data generator, local server
