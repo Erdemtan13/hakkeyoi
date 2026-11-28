@@ -1,11 +1,13 @@
-const fs=require('fs'),{CONFIG,compute,rank}=require('./rating'),{validate}=require('./validation');
+const fs=require('fs'),{CONFIG,compute,rank}=require('./rating'),{validate}=require('./validation'),{bar}=require('./progress');
 const L=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const ath=L('data/athletes.json'),tours=L('data/tournaments.json'),{ok:matches,errors}=validate(L('data/matches.json'),new Set(ath.map(a=>a.id)));
 errors.forEach(e=>console.warn('[validate] flagged',e));
 const dates=[...new Set(tours.map(t=>t.d))].sort(),H={},ranks={};fs.mkdirSync('timeline',{recursive:true});fs.readdirSync('timeline').forEach(f=>fs.unlinkSync('timeline/'+f));
-for(const d of dates){const r=rank(ath,compute(ath,matches,tours,d));ranks[d]=r;
+const P=bar('Rating snapshots',dates.length);
+for(const d of dates){P.tick(d);const r=rank(ath,compute(ath,matches,tours,d));ranks[d]=r;
  fs.writeFileSync(`timeline/${d}.json`,JSON.stringify({date:d,entries:r.slice(0,500).map(x=>[x.id,x.rank,x.rating])}));
  r.forEach(x=>(H[x.id]=H[x.id]||[]).push([d,x.rank,x.rating]))}
+P.done();
 fs.writeFileSync('timeline/index.json',JSON.stringify(dates));
 const TC=Object.fromEntries(tours.map(t=>[t.id,t.cat])),LD={};[...matches].sort((a,b)=>a.d.localeCompare(b.d)).forEach(m=>{LD[m.a]=LD[m.b]=TC[m.t]});
 const DV={},DD={};for(const m of matches){const v=(m.r||'').split(' · ')[0];for(const i of [m.a,m.b])if(!DD[i]||m.d>=DD[i]){DD[i]=m.d;DV[i]=v}}

@@ -17,3 +17,8 @@ td{border:1px solid #e3d8bd;padding:3px 6px}tr:nth-child(even) td{background:#f6
 .bar{margin-bottom:8px}input,select,button{font:inherit;padding:3px 5px;border:1px solid #8c7b5a;background:#fff}button{background:#e4d7b8;cursor:pointer}
 .pager{margin-top:8px}.stat{display:inline-block;margin:0 10px 6px 0;padding:4px 10px;background:#efe4c6;border:1px solid #c4b58f}
 footer{border-top:1px solid #8c7b5a;background:#d9ccae;padding:8px 16px;font-size:11px;color:#444}
+.prof{display:flex;gap:16px;align-items:flex-start;margin-bottom:6px}.prof>div:last-child{flex:1;min-width:0}
+.mug{position:relative;width:135px;height:237px;flex:none;border:1px solid #8c7b5a;background:#e4d7b8;box-shadow:1px 1px #cfc2a1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mug img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ph{font:bold 56px Georgia,serif;color:#b5a67f}
+.jpname{font:bold 20px 'Yu Mincho','Hiragino Mincho ProN','MS Mincho',serif;margin:-4px 0 8px}
+@media(max-width:700px){.prof{flex-direction:column}}

@@ -2,8 +2,9 @@
 // Rules from their usage page: credit them on the site (done in the footer), cache data, don't hammer the API.
 // NOTE: response field names (eastId, westId, winnerId, matchNo, eastShikona, westShikona; rikishi shikonaEn, shusshin)
 // follow the API as I understand it - if the first run reports "Unexpected response", the message lists what came back.
-const fs=require('fs'),{validate}=require('./validation');
+const fs=require('fs'),{validate}=require('./validation'),{bar}=require('./progress');
 const BASE=process.env.SUMO_API_BASE||'https://sumo-api.com',N=+process.env.BACKFILL_BASHO||6,DIVS=['Makuuchi','Juryo','Makushita','Sandanme','Jonidan','Jonokuchi'],DELAY=+(process.env.SUMO_DELAY??250);
+const PHOTO=process.env.SUMO_PHOTO_BASE||'https://www.sumo.or.jp/img/sumo_data/rikishi/270x474'; // mugshot = PHOTO/<nskId>.jpg (Japan Sumo Association); change here if the pattern differs
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),rd=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return d}};
 const wr=(f,o)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(o));fs.renameSync(f+'.tmp',f)};
 async function get(path){for(let i=1;i<=3;i++){try{const r=await fetch(BASE+path,{headers:{'User-Agent':'hakkeyoi hourly sync (GitHub Actions)'}});if(r.status==404)return null;if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();await sleep(DELAY);return j}catch(e){if(i==3)throw Error(path+': '+e.message);await sleep(1500*i)}}}
@@ -16,10 +17,12 @@ async function run(){
  const today=new Date();let ath=rd('data/athletes.json',[]),ms=rd('data/matches.json',[]),ts=rd('data/tournaments.json',[]),sync=rd('data/sync.json',{bashos:{}});
  if(ath.some(a=>a.demo)){console.log('[import] replacing demo data with real data');ath=[];ms=[];ts=[];sync={bashos:{}}}
  const A=new Map(ath.map(a=>[a.id,a])),seen=new Set(ms.map(m=>m.id)),T=new Map(ts.map(t=>[t.id,t])),newM=[];
- for(const b of bashos(today)){const maxDay=Math.min(15,Math.floor((+today-b.s)/864e5)+1);
+ const BL=bashos(today);let pending=0;for(const b of BL){const md=Math.min(15,Math.floor((+today-b.s)/864e5)+1);for(const div of DIVS){const dn=new Set(sync.bashos[`${b.id}-${div}`]||[]);for(let d=1;d<=md;d++)if(!dn.has(d))pending++}}
+ console.log(`[import] ${BL.length} tournaments x ${DIVS.length} divisions - ${pending} requests to make`);const P=bar('Fetching bouts',pending);
+ for(const b of BL){const maxDay=Math.min(15,Math.floor((+today-b.s)/864e5)+1);
   for(const div of DIVS){const key=`${b.id}-${div}`,done=new Set(sync.bashos[key]||[]);
    for(let day=1;day<=maxDay;day++){if(done.has(day))continue;
-    const j=await get(`/api/basho/${b.id}/torikumi/${div}/${day}`),list=j&&(Array.isArray(j)?j:j.torikumi);
+    const j=await get(`/api/basho/${b.id}/torikumi/${div}/${day}`),list=j&&(Array.isArray(j)?j:j.torikumi);P.tick(`${b.id} ${div} day ${day}`);
     if(!list){if(j)throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`);if(day==1)console.warn('[import] no data returned for',key);continue}
     let complete=list.length>0;
     for(const x of list){if(!x.winnerId||!x.eastId||!x.westId){complete=false;continue}
@@ -30,7 +33,10 @@ async function run(){
     if(complete)done.add(day)}
    sync.bashos[key]=[...done];
    if(!T.has('B'+key))T.set('B'+key,{id:'B'+key,name:`${NM[b.m]} Basho ${b.y} – ${div}`,d:iso(b.s),cc:'JP',cat:div,results:[]})}}
- for(const a of A.values())if(!a.cc||a.cc==='XX'){try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}}
+ P.done();
+ const need=[...A.values()].filter(a=>a.apiId&&(!a.cc||a.cc==='XX'||a.jp===undefined)),R=bar('Rikishi details',need.length);
+ for(const a of need){R.tick(a.name);try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn;a.jp=(j&&j.shikonaJp)||'';if(j&&j.nskId){a.nsk=j.nskId;a.photo=`${PHOTO}/${j.nskId}.jpg`}}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}}
+ R.done();
  const {ok,errors}=validate(newM,new Set(A.keys()),new Set(ms.map(m=>m.id)));errors.forEach(e=>console.warn('[import] rejected',e));
  const all=[...ms,...ok];if(!all.length)throw Error('No bouts imported - keeping previous data');
  for(const [id,t] of [...T]){const tm=all.filter(m=>m.t==id);if(!tm.length){T.delete(id);continue}
