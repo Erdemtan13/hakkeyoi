@@ -34,6 +34,9 @@ for(const a of ath)if(lastT[a.id]!==undefined&&lastT[a.id]<tours.length-RETIRE_G
 // Fictional stables (heya), by hash of the athlete id so the random sequence above is untouched.
 const HEYA=['Isenoumi','Takasago','Kasugano','Nishikido','Oshima','Tatsunami','Hanakago','Kitanoumi','Sakaigawa','Shikoroyama','Dewanoumi','Futagoyama','Miyagino','Onoe','Shibatayama','Tokitsukaze'],hh=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return HEYA[h%HEYA.length]};
 for(const a of ath)a.heya=hh(a.id);
+// Fictional height (ht, cm) and weight (wt, kg), by hash of the athlete id (random sequence untouched). Height 168-198 cm, body-mass index 28-52, so heavier means taller on average.
+const uh=k=>{let h=2166136261;for(const c of k)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>15;h=Math.imul(h,2246822507)>>>0;h^=h>>>13;return(h>>>0)/4294967296};
+for(const a of ath){a.ht=Math.round(168+10*(uh('h1'+a.id)+uh('h2'+a.id)+uh('h3'+a.id)));a.wt=Math.round((28+12*(uh('w1'+a.id)+uh('w2'+a.id)))*(a.ht/100)**2)}
 const out=ath.map(({skill,...a})=>a);
 {const ex=mkExtras(matches);fs.rmSync('data/extras',{recursive:true,force:true});fs.mkdirSync('data/extras',{recursive:true});for(const t in ex)fs.writeFileSync(`data/extras/${t}.json`,JSON.stringify(ex[t]));fs.writeFileSync('data/gyoji.json',JSON.stringify(GJ))}
 fs.writeFileSync('data/prizes.json',JSON.stringify(mkPrizes(tours)));fs.writeFileSync('data/athletes.json',JSON.stringify(out));fs.writeFileSync('data/matches.json',JSON.stringify(matches));fs.writeFileSync('data/tournaments.json',JSON.stringify(tours));

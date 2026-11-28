@@ -22,7 +22,7 @@ const isNew=i=>periods.length>1&&FP[i]===periods.at(-1);
 // who fought in none of the last 6 basho is treated as retired. Demo data uses the explicit flag only.
 const cutoff=!demo&&periods.length>=8?periods.at(-6):null,isRet=a=>a.retired===true||(cutoff!==null&&!!LP[a.id]&&LP[a.id]<cutoff);
 const cur=ranks[dates.at(-1)],prev=ranks[dates.at(-2)]||cur,pm=Object.fromEntries(prev.map(x=>[x.id,x.rank]));
-const HY=Object.fromEntries(ath.map(a=>[a.id,a.heya])),entries=cur.map(x=>({id:x.id,name:x.name,jp:x.jp||undefined,heya:(HY[x.id])||undefined,cc:x.cc,rank:x.rank,rating:x.rating,w:x.w,l:x.l,mv:pm[x.id]-x.rank,div:DV[x.id]||LD[x.id]||'',top500:x.rank<=500,ret:isRet(x)||undefined,nw:isNew(x.id)||undefined,first:FB[x.id],last:DD[x.id],hist:H[x.id]}));
+const HY=Object.fromEntries(ath.map(a=>[a.id,a.heya])),HT=Object.fromEntries(ath.map(a=>[a.id,a.ht])),WT=Object.fromEntries(ath.map(a=>[a.id,a.wt])),entries=cur.map(x=>({id:x.id,name:x.name,jp:x.jp||undefined,heya:(HY[x.id])||undefined,ht:(HT[x.id])||undefined,wt:(WT[x.id])||undefined,cc:x.cc,rank:x.rank,rating:x.rating,w:x.w,l:x.l,mv:pm[x.id]-x.rank,div:DV[x.id]||LD[x.id]||'',top500:x.rank<=500,ret:isRet(x)||undefined,nw:isNew(x.id)||undefined,first:FB[x.id],last:DD[x.id],hist:H[x.id]}));
 let old={};try{old=L('data/rankings.json')}catch{}const keep=(old.asOf===dates.at(-1)&&JSON.stringify(old.entries)===JSON.stringify(entries))?old.updatedAt:new Date().toISOString();
 fs.writeFileSync('data/rankings.json',JSON.stringify({updatedAt:keep,asOf:dates.at(-1),demo:ath.some(a=>a.demo),provisional:true,config:CONFIG,entries}));
 console.log(`Rankings OK: ${entries.length} athletes, ${dates.length} snapshots, ${errors.length} flagged records`);

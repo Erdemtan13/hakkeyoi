@@ -51,8 +51,9 @@ async function run(){
   try{const j=await get('/api/basho/'+b.id);if(!j)continue;const l=j.specialPrizes||j.prizes||j.sansho;if(!Array.isArray(l))continue;
    const got=l.map(p=>({b:b.id,t:PZ(String(p.type||p.name||p.prize||'')),id:'R'+(p.rikishiId||p.rikishi_id)})).filter(p=>p.t&&/^R\d+$/.test(p.id)&&A.has(p.id));
    PR=PR.filter(p=>p.b!==b.id).concat(got);if(+today>=b.s+16*864e5)pdone.add(b.id)}catch(e){console.warn('[import] prizes failed for',b.id,e.message)}}
- const need=[...A.values()].filter(a=>a.apiId&&(!a.cc||a.cc==='XX'||a.jp===undefined||a.heya===undefined||a.pic===undefined)),R=bar('Rikishi details',need.length);
+ const need=[...A.values()].filter(a=>a.apiId&&(!a.cc||a.cc==='XX'||a.jp===undefined||a.heya===undefined||a.ht===undefined||a.pic===undefined)),R=bar('Rikishi details',need.length);
  for(const a of need){R.tick(a.name);try{const j=await get('/api/rikishi/'+a.apiId);a.cc=cc(j&&j.shusshin);if(j&&j.shikonaEn)a.name=j.shikonaEn;a.jp=(j&&j.shikonaJp)||'';a.heya=(j&&j.heya)||''; // heya = stable (training house) the rikishi belongs to
+  a.ht=Math.round(+(j&&j.height))||0;a.wt=Math.round(+(j&&j.weight))||0; // height cm, weight kg; 0 = not known
   a.retired=!!(j&&j.intai); // intai = retirement date in Sumo-API; generate.js also has a fallback rule
   if(j&&j.nskId)a.nsk=j.nskId;else{a.pic='';delete a.photo}}catch(e){a.cc='XX';console.warn('[import] rikishi detail failed:',e.message)}
   if(a.nsk&&a.pic===undefined){try{const h=await getText(PROFILE.replace('{id}',a.nsk)),m=h&&(h.match(/sumo_data\/rikishi\/270x474\/(\d+)\.jpg/)||h.match(/sumo_data\/rikishi\/\d+x\d+\/(\d{8})\.jpg/));a.pic=m?m[1]:'';if(m)a.photo=`${PHOTO}/${m[1]}.jpg`;else delete a.photo}catch(e){console.warn('[import] photo lookup failed:',e.message)}}}
