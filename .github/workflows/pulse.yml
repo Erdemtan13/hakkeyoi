@@ -9,14 +9,16 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PROGRESS_STEP: 5   # print a progress-bar line every 5% in the Actions log
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - name: Import real results from Sumo-API.com
-        run: npm run import
+        run: npm run import --silent
       - name: Recalculate rankings and snapshots
-        run: npm run generate
+        run: npm run generate --silent
       - name: Commit changes
         run: |
           git config user.name "hakkeyoi-bot"
