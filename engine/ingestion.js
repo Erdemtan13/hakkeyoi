@@ -19,25 +19,28 @@ async function run(){
  const today=new Date();let ath=rd('data/athletes.json',[]),ms=rd('data/matches.json',[]),ts=rd('data/tournaments.json',[]),sync=rd('data/sync.json',{bashos:{}});
  if(ath.some(a=>a.demo)){console.log('[import] replacing demo data with real data');ath=[];ms=[];ts=[];sync={bashos:{}}}
  const A=new Map(ath.map(a=>[a.id,a])),seen=new Set(ms.map(m=>m.id)),T=new Map(ts.map(t=>[t.id,t])),newM=[];
+ // Winning technique (kimarite) backfill: bouts imported before kimarite was stored have no `k`. Their days are requested once more
+ // (tracked in sync.kchk, so days where the API has no technique, e.g. forfeits, are not re-requested every hour) and `k` is patched in.
+ const MM=new Map(ms.map(m=>[m.id,m])),lack=new Set(ms.filter(m=>!m.k&&/^B\d{6}-/.test(m.t||'')).map(m=>m.t.slice(1)+'|'+((m.r||'').match(/Day (\d+)/)||[])[1])),chk=new Set(sync.kchk||[]),want=(key,d,dn)=>!dn.has(d)||(lack.has(key+'|'+d)&&!chk.has(key+'|'+d));
  // History is backfilled gradually: the 2 newest tournaments and any already-started one are always processed,
  // but at most PER_RUN never-touched older tournaments are started per run (the rest follow on later hourly runs).
- const maxD=b=>Math.min(15,Math.floor((+today-b.s)/864e5)+1),pend=b=>{let n=0;for(const div of DIVS){const dn=new Set(sync.bashos[`${b.id}-${div}`]||[]);for(let d=1;d<=maxD(b);d++)if(!dn.has(d))n++}return n},touched=b=>DIVS.some(d=>sync.bashos[`${b.id}-${d}`]);
+ const maxD=b=>Math.min(15,Math.floor((+today-b.s)/864e5)+1),pend=b=>{let n=0;for(const div of DIVS){const dn=new Set(sync.bashos[`${b.id}-${div}`]||[]);for(let d=1;d<=maxD(b);d++)if(want(`${b.id}-${div}`,d,dn))n++}return n},touched=b=>DIVS.some(d=>sync.bashos[`${b.id}-${d}`]);
  let budget=PER_RUN,queued=0;const BL=bashos(today).filter((b,i)=>{if(!pend(b))return false;if(i<2||touched(b)||budget-->0)return true;queued++;return false});
  let pending=0;for(const b of BL)pending+=pend(b);
  if(queued)console.log(`[import] ${queued} older tournaments queued for later runs (${PER_RUN} new per run)`);
  console.log(`[import] ${BL.length} tournaments x ${DIVS.length} divisions - ${pending} requests to make`);const P=bar('Fetching bouts',pending);
  for(const b of BL){const maxDay=Math.min(15,Math.floor((+today-b.s)/864e5)+1);
   for(const div of DIVS){const key=`${b.id}-${div}`,done=new Set(sync.bashos[key]||[]);
-   for(let day=1;day<=maxDay;day++){if(done.has(day))continue;
+   for(let day=1;day<=maxDay;day++){if(!want(key,day,done))continue;
     const j=await get(`/api/basho/${b.id}/torikumi/${div}/${day}`),list=j&&(Array.isArray(j)?j:j.torikumi);P.tick(`${b.id} ${div} day ${day}`);
     if(!list){if(j)throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`);if(day==1)console.warn('[import] no data returned for',key);continue}
     let complete=list.length>0;
     for(const x of list){if(!x.winnerId||!x.eastId||!x.westId){complete=false;continue}
-     const id=`${key}-${day}-${x.matchNo}`;if(seen.has(id))continue;seen.add(id);
+     const id=`${key}-${day}-${x.matchNo}`;if(seen.has(id)){const o=MM.get(id);if(o&&!o.k&&x.kimarite)o.k=x.kimarite;continue}seen.add(id);
      const e='R'+x.eastId,w='R'+x.westId,ew=x.winnerId==x.eastId;
      for(const [i,n] of [[e,x.eastShikona],[w,x.westShikona]])if(!A.has(i))A.set(i,{id:i,name:n||i,cc:null,apiId:+i.slice(1)});
      newM.push({id,t:'B'+key,d:iso(b.s+(day-1)*864e5),a:e,b:w,sa:ew?1:0,sb:ew?0:1,r:`${div} · Day ${day}`,...(x.kimarite?{k:x.kimarite}:{})})}
-    if(complete)done.add(day)}
+    if(complete)done.add(day);chk.add(key+'|'+day)}
    sync.bashos[key]=[...done];
    if(!T.has('B'+key))T.set('B'+key,{id:'B'+key,name:`${NM[b.m]} Basho ${b.y} – ${div}`,d:iso(b.s),cc:'JP',cat:div,results:[]})}}
  P.done();
@@ -53,7 +56,7 @@ async function run(){
   t.d=tm.reduce((x,m)=>m.d>x?m.d:x,'');t.n=Object.keys(rec).length;
   t.results=(sync.bashos[id.slice(1)]||[]).length>=15?Object.entries(rec).map(([i,r])=>({id:i,...r,p:1+Object.values(rec).filter(o=>o.w>r.w).length})).sort((a,b)=>a.p-b.p||a.id.localeCompare(b.id)):[]}
  wr('data/matches.json',all);wr('data/athletes.json',[...A.values()]);wr('data/tournaments.json',[...T.values()].sort((a,b)=>a.d.localeCompare(b.d)));
- sync.lastSync=today.toISOString();wr('data/sync.json',sync);
+ sync.kchk=[...chk];sync.lastSync=today.toISOString();wr('data/sync.json',sync);
  console.log(`[import] done: ${ok.length} new bouts, ${errors.length} rejected, ${A.size} rikishi, ${T.size} tournaments`)}
 module.exports={run};
 if(require.main===module)run().catch(e=>{console.error('[import] FAILED, previous data kept:',e.message);process.exit(1)});

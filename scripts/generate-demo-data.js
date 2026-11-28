@@ -16,6 +16,11 @@ for(let t=0;t<20;t++){const d=new Date(Date.UTC(2026,0,10+14*t)).toISOString().s
  while(pool.length>1){const nx=[];for(let i=0;i<pool.length;i+=2){const a=pool[i],b=pool[i+1],aw=R()<1/(1+Math.exp(-(a.skill-b.skill)*1.6)),w=aw?a:b,l=aw?b:a,ls=Math.floor(R()*13);
   matches.push({id:'M'+String(mid++).padStart(6,'0'),t:tid,d,a:a.id,b:b.id,sa:aw?1:0,sb:aw?0:1,r:RN[r],demo:true});res[l.id]=PL[r];nx.push(w)}pool=nx;r++}
  res[pool[0].id]=1;tours.push({id:tid,name:'DEMO '+cat+' '+(t+1),d,cc:pick(CC),cat,demo:true,results:Object.entries(res).map(([id,p])=>({id,p})).sort((x,y)=>x.p-y.p)})}
+// Fictional winning techniques (kimarite) for the demo bouts. Chosen from a hash of the match id, NOT from the random generator above,
+// so adding them does not change any other demo data. Weights roughly follow real life (yorikiri / oshidashi are the most common).
+const KM=[['yorikiri',24],['oshidashi',21],['hatakikomi',9],['tsukiotoshi',7],['uwatenage',6],['yoritaoshi',5],['kotenage',4],['shitatenage',4],['hikiotoshi',4],['tsukidashi',4],['okuridashi',3],['sukuinage',3],['katasukashi',2],['kimedashi',2],['uwatedashinage',2]],KT=KM.reduce((n,k)=>n+k[1],0);
+const kimarite=id=>{let h=2166136261;for(const c of id)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;let n=h%KT;for(const [k,w] of KM){if(n<w)return k;n-=w}};
+for(const m of matches)m.k=kimarite(m.id);
 // Fictional retirements (shown as a dagger in the site): a wrestler who has not fought in any of the last RETIRE_GAP tournaments.
 const RETIRE_GAP=+process.env.RETIRE_GAP||16,lastT={};for(const m of matches){const k=+m.t.slice(1)-1;for(const i of [m.a,m.b])if(!(lastT[i]>=k))lastT[i]=k}
 for(const a of ath)if(lastT[a.id]!==undefined&&lastT[a.id]<tours.length-RETIRE_GAP)a.retired=true;

@@ -4,7 +4,7 @@ An independent leaderboard for professional sumo wrestlers (rikishi). It takes r
 
 > **Unofficial.** hakkeyoi is not affiliated with the Japan Sumo Association. Bout data is provided by [Sumo-API.com](https://www.sumo-api.com/). The rating formula is **provisional** and is not an official ranking (the official ranking is the *banzuke*).
 
-**What you get:** a top-1000 leaderboard (25 per page) of professional wrestlers from all six divisions with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · a rank-over-time chart on every profile · † for retired and 🚼 for new rikishi · tournament pages with bout-by-bout results · an archive of historical leaderboards · an English / 日本語 language switch.
+**What you get:** a top-1000 leaderboard (25 per page) of professional wrestlers from all six divisions with search, sorting and nationality filters · a rikishi directory · profile pages with recent bouts, records and rating history · a rank-over-time chart on every profile · † for retired and 🚼 for new rikishi · tournament pages with bout-by-bout results · an archive of historical leaderboards · a **winning-technique (kimarite) pie chart** on every profile and match page · a **Live bouts** page for tournament days · an English / 日本語 language switch.
 
 Want to run or publish your own copy? Jump to the [beginner setup guide](#set-it-up-yourself-beginner-guide).
 
@@ -112,7 +112,9 @@ rating = 1000 + sum(bout points x importance x decay)
 - **† retired.** `engine/ingestion.js` stores `retired: true` when Sumo-API reports a retirement date (`intai`). Rikishi imported earlier, or without that field, fall back to a rule in `engine/generate.js`: no bouts in any of the last 6 basho (only applied once at least 8 basho are loaded). Demo data uses the explicit `retired` flag only.
 - **🚼 new.** A rikishi whose first recorded bout is in the most recent basho (needs at least 2 basho loaded). If older tournaments have not been backfilled yet, some established rikishi can show 🚼 until the history is complete.
 - **Trophies.** The best record in a tournament earns a trophy (ties share it). There are nine designs that grow with importance: Exhibition (smallest), Jonokuchi, Jonidan, Sandanme, Makushita, Jungyo, Juryo, Honbasho, Makuuchi (biggest). They are inline SVG in `js/main.js` (`TD`/`trophy`), so nothing needs to load. They appear on each profile and on `trophies.html`, which also has a guide and a "most trophies" list.
-- **Matches.** `matches.html` lists every bout with search and a tournament filter (50 per page). Each bout has its own page (`match.html?id=…`) with both rikishi side by side (rank, rating, records), the head-to-head record and all their meetings. The importer also keeps the winning technique (`k`, from Sumo-API's `kimarite` field) on new bouts when the API provides it, and the match page shows it.
+- **Matches.** `matches.html` lists every bout with search and a tournament filter (50 per page). Each bout has its own page (`match.html?id=…`) with both rikishi side by side (rank, rating, records), the head-to-head record and all their meetings. The importer keeps the winning technique (`k`, from Sumo-API's `kimarite` field) on every bout, and the match page shows it next to a **Win tactics** panel: one pie chart per rikishi of how they have won their bouts, with the technique used in this bout pulled out of the winner's pie.
+- **Win tactics (kimarite).** Each profile has a *Winning techniques* pie chart (the 7 most used techniques, the rest merged into "Other") and a *Technique* column in the recent-matches table; the matches list and tournament pages also show the technique. Technique names are shown in romaji in English and in kanji in 日本語 (`KJ` in `js/main.js`; unknown ones fall back to romaji). Bouts imported before this feature have no technique: the next hourly run re-requests those days **once** to fill them in (tracked in `data/sync.json` as `kchk`, so days where the API gives no technique, such as forfeits, are not asked for again). Expect that first run to make extra requests, like the first full import. The demo data has fictional techniques.
+- **Live bouts.** `live.html` shows the bouts of the current tournament day, one table per division, refreshing every 30 seconds. Unlike the rest of the site it is **not** hourly static data: your browser asks Sumo-API.com directly (the same way profile pages already fetch missing Japanese names). Decided bouts show the winner and technique, and a bout that is decided while you watch gets a red NEW badge. Outside a tournament (six 15-day basho a year, 2nd Sunday to day 15, Japan time) it shows when the next one starts and the last tournament's days. Sumo-API does not say which bout is on the dohyo right now, so bouts without a winner just show as "pending".
 - **Japanese.** Use the **EN / 日本語** buttons in the header, or add `?lang=ja` to any URL. The choice is remembered in the browser; with no choice made, the browser language decides. Interface text, division names, basho names and rikishi names (from `jp` in `athletes.json`) are translated. Translations live next to the English text in `js/main.js` as `L('English','日本語')`.
 
 ---
@@ -121,6 +123,7 @@ rating = 1000 + sum(bout points x importance x decay)
 
 - Only the **last 6 tournaments** of the six professional divisions (Makuuchi, Juryo, Makushita, Sandanme, Jonidan, Jonokuchi) are imported by default (`BACKFILL_BASHO` raises the history).
 - The formula is provisional and has not been validated against the official banzuke.
+- The live page depends on Sumo-API.com being reachable from the visitor's browser and on how quickly it publishes results; it is a convenience view, not an official live feed.
 - Results depend on Sumo-API's completeness and timing. It is not a guaranteed real-time feed, so an update can lag during a tournament.
 - Nationality is inferred from birthplace and can be wrong.
 - This is an early version. The importer was tested against a simulated API; check the first real Actions run in the **Actions** tab.
@@ -129,7 +132,7 @@ rating = 1000 + sum(bout points x importance x decay)
 
 ```
 index.html standings.html athletes.html athlete.html
-tournaments.html tournament.html matches.html match.html trophies.html archives.html about.html   pages
+tournaments.html tournament.html matches.html match.html live.html trophies.html archives.html about.html   pages
 js/main.js        all page logic        css/style.css   theme
 engine/           ingestion · validation · rating · generate
 scripts/          demo-data generator, local server

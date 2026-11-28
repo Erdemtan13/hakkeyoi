@@ -34,3 +34,15 @@ footer{border-top:1px solid #8c7b5a;background:#d9ccae;padding:8px 16px;font-siz
 .cap{margin:6px 0 0;color:#555;font-size:12px}
 .tro{display:inline-block;min-width:56px;text-align:center;vertical-align:middle;line-height:0}.tro svg{display:inline-block}
 .tc{white-space:nowrap}.tc .tro{min-width:0;margin-right:2px}
+/* winning-technique pie charts */
+.pie{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.pc{width:150px;height:150px;flex:none}
+.pl{list-style:none;margin:0;padding:0;font-size:12px;flex:1;min-width:130px}.pl li{padding:1px 0}.pl i{display:inline-block;width:10px;height:10px;margin-right:6px;border:1px solid rgba(0,0,0,.25);vertical-align:-1px}
+.pl span{color:#666}.pl li.hl{font-weight:bold;background:#f3e6c8}.pl em{font-style:normal;color:#9c1c17;font-size:11px}
+.pw2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pw2 h3{margin:0 0 6px;font-size:13px}@media(max-width:700px){.pw2{grid-template-columns:1fr}}
+/* live page */
+.ld{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:50%;background:#d11a14;box-shadow:0 0 0 0 rgba(209,26,20,.6);animation:ldp 1.6s infinite;vertical-align:0}
+@keyframes ldp{0%{box-shadow:0 0 0 0 rgba(209,26,20,.6)}70%{box-shadow:0 0 0 7px rgba(209,26,20,0)}100%{box-shadow:0 0 0 0 rgba(209,26,20,0)}}
+@media(prefers-reduced-motion:reduce){.ld{animation:none}}
+.prog{height:6px;background:#e3d8bd;margin-bottom:6px}.prog i{display:block;height:100%;background:#2a7a35}
+.pend{color:#888;font-style:italic}.nw{background:#b5221f;color:#fff;font-size:10px;font-weight:bold;padding:1px 5px;border-radius:2px}
+.wn{font-weight:bold}.rk{color:#777}
