@@ -253,8 +253,8 @@ ZM=Zambia
 ZW=Zimbabwe
 `;
 const CO={};for(const l of RAW.split('\n')){const m=l.match(/^([A-Z]{2})=(.+)$/);if(m)for(const n of m[2].split('|'))CO[n]=m[1]}
-// Matching: whole words only; if several countries are named, the one named LAST wins (birthplaces read "City, Country", so "Georgia, USA" is US
-// and "New Mexico, USA" is US); on a tie the longer name wins ("North Korea" beats "Korea", "Northern Ireland" beats "Ireland").
-const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),CR=Object.entries(CO).map(([k,v])=>[new RegExp('(?<![A-Za-z])'+esc(k)+'(?![A-Za-z])','g'),v,k.length]);
-const countryOf=s=>{s=String(s||'');let best=null;for(const [r,v,n] of CR){r.lastIndex=0;let m,e=-1;while((m=r.exec(s)))e=m.index+n;if(e<0)continue;if(!best||e>best[0]||(e==best[0]&&n>best[2]))best=[e,v,n]}return best?best[1]:'JP'};
+// Matching: whole words only. Sumo-API writes the birthplace country first ("China, Inner Mongolia"), so the FIRST country named wins;
+// if two names start at the same place the longer one wins ("North Korea" beats "Korea", "Northern Ireland" beats "Ireland").
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),CR=Object.entries(CO).map(([k,v])=>[new RegExp('(?<![A-Za-z])'+esc(k)+'(?![A-Za-z])'),v,k.length]);
+const countryOf=s=>{s=String(s||'');let best=null;for(const [r,v,n] of CR){const m=r.exec(s);if(!m)continue;if(!best||m.index<best[0]||(m.index==best[0]&&n>best[2]))best=[m.index,v,n]}return best?best[1]:'JP'};
 module.exports={countryOf,CO};
