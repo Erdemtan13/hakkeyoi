@@ -12,6 +12,7 @@ jobs:
     env:
       PROGRESS_STEP: 5   # print a progress-bar line every 5% in the Actions log
       BASHO_PER_RUN: 12  # older tournaments started per hourly run while the history is still being filled in (default 6)
+      BACKFILL_BASHO: 60 # how many tournaments of history to load in total (default 36); more history = more (mostly retired) rikishi
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
