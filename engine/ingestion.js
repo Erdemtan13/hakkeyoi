@@ -33,7 +33,8 @@ async function run(){
   for(const div of DIVS){const key=`${b.id}-${div}`,done=new Set(sync.bashos[key]||[]);
    for(let day=1;day<=maxDay;day++){if(!want(key,day,done))continue;
     const j=await get(`/api/basho/${b.id}/torikumi/${div}/${day}`),list=j&&(Array.isArray(j)?j:j.torikumi);P.tick(`${b.id} ${div} day ${day}`);
-    if(!list||!list.length){if(j&&!list)throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`);if(+today-b.s>40*864e5){for(let d=day;d<=15;d++)done.add(d);break} // finished basho with no data from this day on: remember, stop asking
+    if(!list||!list.length){if(j&&!list&&!('startDate' in j||'date' in j||'location' in j))throw Error(`Unexpected response for ${key} day ${day}; keys: ${Object.keys(j)}`); // a basho record without bouts = cancelled/not held (e.g. 202005): treated as empty
+     if(+today-b.s>40*864e5){for(let d=day;d<=15;d++)done.add(d);break} // finished basho with no data from this day on: remember, stop asking
      if(day==1)console.warn('[import] no data returned for',key);continue}
     let complete=list.length>0;
     for(const x of list){if(!x.winnerId||!x.eastId||!x.westId){complete=false;continue}
