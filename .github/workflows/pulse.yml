@@ -8,11 +8,11 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 350
     env:
       PROGRESS_STEP: 5   # print a progress-bar line every 5% in the Actions log
-      BASHO_PER_RUN: 12  # older tournaments started per hourly run while the history is still being filled in (default 6)
-      BACKFILL_BASHO: 60 # how many tournaments of history to load in total (default 36); more history = more (mostly retired) rikishi
+      BASHO_PER_RUN: 40  # older tournaments started per run while the history (back to 1948) is filled in; DELAY below keeps API usage polite
+      SUMOSTATS: off     # skip the extra SumoStats pass during the big backfill (remove this line afterwards)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
