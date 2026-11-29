@@ -70,3 +70,5 @@ footer{border-top:1px solid #8c7b5a;background:#d9ccae;padding:8px 16px;font-siz
 @keyframes gw{from{width:0}}@media(prefers-reduced-motion:reduce){.bt i{animation:none}}
 @media(max-width:700px){.cn{width:120px}}
 .rt{margin-left:6px;white-space:nowrap}.rt input{padding:0;vertical-align:middle}
+
+.pj{margin-left:10px;white-space:nowrap}.pj input{width:4.5em}
