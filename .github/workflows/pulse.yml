@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 30
     env:
       PROGRESS_STEP: 5   # print a progress-bar line every 5% in the Actions log
+      BASHO_PER_RUN: 12  # older tournaments started per hourly run while the history is still being filled in (default 6)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
