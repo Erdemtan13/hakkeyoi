@@ -132,7 +132,7 @@ rating = 1000 + sum(bout points x importance x decay)
 
 ## Limitations
 
-- Only the **last 6 tournaments** of the six professional divisions (Makuuchi, Juryo, Makushita, Sandanme, Jonidan, Jonokuchi) are imported by default (`BACKFILL_BASHO` raises the history).
+- Only the **last 36 tournaments** of the six professional divisions (Makuuchi, Juryo, Makushita, Sandanme, Jonidan, Jonokuchi) are imported by default (`BACKFILL_BASHO` changes the history). The history is filled in gradually: every run takes the 2 newest tournaments plus `BASHO_PER_RUN` older ones (12 in the workflow, 6 by default), so the leaderboard only lists rikishi who appear in the tournaments loaded so far. A single tournament has roughly 650 rikishi across the six divisions, so right after the first runs the list is well under 1000 and it grows over the following hourly runs. Check the Actions log for `[import] N older tournaments queued for later runs`: while that line appears, the backfill is not finished.
 - The formula is provisional and has not been validated against the official banzuke.
 - The live page depends on Sumo-API.com being reachable from the visitor's browser and on how quickly it publishes results; it is a convenience view, not an official live feed.
 - Results depend on Sumo-API's completeness and timing. It is not a guaranteed real-time feed, so an update can lag during a tournament.
@@ -186,7 +186,7 @@ No programming experience needed. Every step says exactly what to click.
 - If `pulse` is missing in Actions, the hidden `.github` folder was skipped by the upload: on the repo's **Code** tab click **Add file ▸ Create new file**, type `.github/workflows/pulse.yml` as the name, paste the contents of that file from the project, and click **Commit changes**.
 
 ### E. Updating data
-Nothing to do by hand: the hourly job (or `npm run import`) fetches results from Sumo-API.com. First run: Actions ▸ pulse ▸ Run workflow (replaces any demo data with the last 6 tournaments of all six divisions; the first run makes about 1,500 requests and takes roughly 10 minutes). Change `BACKFILL_BASHO` in `engine/ingestion.js` or the workflow to fetch more history. Don't edit `data/` files by hand.
+Nothing to do by hand: the hourly job (or `npm run import`) fetches results from Sumo-API.com. First run: Actions ▸ pulse ▸ Run workflow (replaces any demo data and starts loading the last 36 tournaments of all six divisions, 14 tournaments in the first run (about 1,300 requests, roughly 10 to 15 minutes) and 12 more each hour until the history is complete). Change `BACKFILL_BASHO` in `engine/ingestion.js` or the workflow to fetch more history. Don't edit `data/` files by hand.
 
 ### F. Data source
 Real data comes from [Sumo-API.com](https://www.sumo-api.com) (free, no key; credit is shown in the footer as their usage page requires). Nationality is guessed from each wrestler's birthplace and defaults to JP. If the first import fails with `Unexpected response`, the message shows what the API returned; send it to me and the field names in `engine/ingestion.js` can be adjusted.
